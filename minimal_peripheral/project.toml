@@ -1,0 +1,8 @@
+# minimal_peripheral, for tools/build.py. The settings that all projects share: tools/port.toml.
+
+# In the update, shown by the phone app. It is not compared: an older version can be installed too.
+version = "1.0.0"
+
+# NIMBLE_ARENA_SIZE: 128 B above the default, for ota.c. On a board with the DC-DC inductor add
+# "DCDC_ENABLE=1": less current while the radio is on.
+defines = ["NIMBLE_ARENA_SIZE=768"]

@@ -1,0 +1,13 @@
+# Where the tools are. Copy this file to config.toml and fill in what is not on the PATH; an empty
+# value means "on the PATH". git ignores config.toml.
+# On Windows write the paths in single quotes: 'C:\MounRiver\toolchain\bin'
+
+[toolchain]
+dir    = ""                     # the folder that holds riscv32-wch-elf-gcc
+prefix = "riscv32-wch-elf-"     # older WCH releases use another one, for example riscv-none-elf-
+
+[flash]
+tool        = "openocd"         # for tools/flash.py: openocd or wlink
+openocd     = ""                # WCH's openocd (the program, not its folder); others do not know the WCH-Link
+openocd_cfg = ""                # wch-riscv.cfg; empty: next to openocd
+wlink       = ""                # https://github.com/ch32-rs/wlink

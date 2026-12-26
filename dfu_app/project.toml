@@ -1,0 +1,8 @@
+# The DFU app, for tools/build.py, which builds it with every example. The settings that all
+# projects share: tools/port.toml.
+
+# WCH_DF_CODE_FLASH: the code flash commands (device/hal/wch_df.h)
+defines = ["WCH_DF_CODE_FLASH=1"]
+
+# its own slot in the flash (device/linker/Link.ld)
+ldflags = ["-Wl,--defsym=DFU_SLOT=1"]

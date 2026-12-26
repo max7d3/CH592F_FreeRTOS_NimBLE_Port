@@ -1,0 +1,67 @@
+# What every project is built from, for build.py. Paths are relative to the project's folder, which
+# is next to device/. A project adds its own defines, sources, include_dirs, cflags and ldflags in
+# its project.toml.
+
+cpu = ["-march=rv32imac_zicsr_zifencei", "-mabi=ilp32"]     # QingKe V4C: RV32IMAC
+
+sources = [                             # folders are searched with their subfolders
+    "src",
+    "../device/headers",                   # system_ch592.c: clock, delays, reset
+    "../device/startup",
+    "../device/FreeRTOS",                  # kernel and port (portable/GCC/RISC-V_QingKeV4C)
+    "../device/hal",                       # wch_rtc, wch_df, wch_pwr, soft_rtc
+    "../device/nimble_port",               # NimBLE's CH592 port: PHY, timer, NPL, RNG, ch592_port
+    "../device/nimble/porting/nimble/src",
+    "../device/nimble/nimble/host/src",
+    "../device/nimble/nimble/host/services/gap/src",
+    "../device/nimble/nimble/host/services/gatt/src",
+    "../device/nimble/nimble/transport/src",
+    "../device/nimble/nimble/controller/src",
+    "../device/tinycrypt/src",             # AES while the radio is busy (device/nimble_port/ble_hw.c)
+]
+exclude = [
+    "../device/nimble/porting/nimble/src/hal_timer.c",         # device/nimble_port has its own
+    "../device/nimble/nimble/host/src/ble_gatts_lcl.c",        # a debug dump to a console
+    "../device/nimble/nimble/transport/src/monitor.c",
+    "../device/nimble/nimble/transport/src/rx_task.c",
+    "../device/nimble/nimble/controller/src/ble_ll_crypto.c",  # encrypted ISO only, needs mbedTLS
+    "../device/tinycrypt/src/ctr_prng.c",
+]
+include_dirs = [
+    "inc",                              # FreeRTOSConfig.h, board.h
+    "build/include",                    # syscfg.h, from gen_syscfg.py
+    "../device/headers",
+    "../device/FreeRTOS/include",
+    "../device/FreeRTOS/portable/GCC/RISC-V_QingKeV4C",
+    "../device/hal",
+    "../device/nimble_port/include",       # before NimBLE's: NPL and ble/xcvr.h of the port
+    "../device/nimble_port",
+    "../device/nimble/porting/nimble/include",
+    "../device/nimble/nimble/include",
+    "../device/nimble/nimble/host/include",
+    "../device/nimble/nimble/host/services/gap/include",
+    "../device/nimble/nimble/host/services/gatt/include",
+    "../device/tinycrypt/include",
+    "../device/nimble/nimble/transport/include",
+    "../device/nimble/nimble/controller/include",
+]
+defines = ["NIMBLE_CFG_CONTROLLER=1"]
+cflags = [
+    "-Os", "-g3", "-std=gnu11", "-ffreestanding",
+    "-msmall-data-limit=0",                     # no small-data (gp-relative) section
+    "-Wall", "-Wno-unused-function",
+    "-fmacro-prefix-map=../=",                  # shorter __FILE__ in the asserts
+    "-ffunction-sections", "-fdata-sections",   # let --gc-sections drop unused code
+]
+ldflags = [
+    "-nostartfiles",
+    "-msmall-data-limit=0",
+    "-T../device/linker/Link.ld",
+    "-Wl,-L../device/linker",                   # for INCLUDE nimble_hot.ld in Link.ld
+    "--specs=nano.specs",                       # newlib-nano, the smaller libc
+    "--specs=nosys.specs",                      # stubs for the system calls
+    "-Wl,--gc-sections",
+    "-Wl,--no-warn-rwx-segments",               # .init_array (writable) shares the flash segment with code
+    "-Wl,--print-memory-usage",
+    "-Wl,--wrap=ble_ll_utils_calc_window_widening",     # ch592_port.c: wider receive windows on the LSI
+]

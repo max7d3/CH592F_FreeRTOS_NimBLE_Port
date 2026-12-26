@@ -1,0 +1,133 @@
+# NimBLE's configuration of the DFU app: peripheral without pairing, fast link (ATT MTU 247,
+# 251-byte PDUs, 2M PHY).
+#
+# tools/gen_syscfg.py merges this file with NimBLE's own syscfg.yml files into
+# build/include/syscfg/syscfg.h; the values here win over NimBLE's defaults. tools/build.py runs it
+# before compiling.
+syscfg.defs:
+    CH592_RAM_TIERS:
+        description: >
+            How much of the port's code runs from flash instead of RAM: 0 = nothing, 4 = all four
+            groups of device/nimble_port/include/ch592_place.h. The board tests cover only 4.
+        value: 4
+    CH592_LF_LSI:
+        description: >
+            The 32 kHz clock. 0 = the 32.768 kHz crystal, or the internal RC oscillator (LSI) if
+            the crystal does not start within 5 s; the port then widens the receive windows to
+            500 ppm. 1 = always the LSI, with BLE_LL_SCA 500: for boards without the crystal. The
+            LSI is calibrated to 32768 Hz at boot and every 2 min or 3 degC. This is a property
+            of the board: use the same value in dfu_app and in the application, and choose it
+            before the first flash, because the DFU app cannot be updated over the air.
+        value: 0
+    CH592_FAST_LINK:
+        description: >
+            1 = the fast link (values at the end of this file): 251-byte PDUs, ATT MTU 247, the
+            2M PHY (requested after connecting; the central decides) and a second msys pool of
+            8 x 304 B. Costs ~2.5 KB of RAM and ~4 KB of flash. 0 = 27-byte PDUs, ATT MTU 23, 1M.
+        value: 1
+
+syscfg.vals:
+    # ---- roles: connectable advertiser, then peripheral ----
+    BLE_ROLE_BROADCASTER: 1
+    BLE_ROLE_OBSERVER: 0
+    BLE_ROLE_CENTRAL: 0
+    BLE_ROLE_PERIPHERAL: 1
+    BLE_MAX_CONNECTIONS: 1
+
+    # ---- host and controller in one image ----
+    BLE_HOST: 1
+    BLE_CONTROLLER: 1
+    BLE_TRANSPORT_HS: native
+    BLE_TRANSPORT_LL: native
+
+    # ---- controller: encryption on WCH's AES packet engine ----
+    BLE_LL_CFG_FEAT_LE_ENCRYPTION: 1
+    # No bonds, so there are no IRKs to resolve a central's private address with.
+    BLE_LL_CFG_FEAT_LL_PRIVACY: 0
+    BLE_LL_CFG_FEAT_CONN_PARAM_REQ: 0
+    BLE_LL_CFG_FEAT_PERIPH_INIT_FEAT_XCHG: 0
+    BLE_LL_CFG_FEAT_LE_PING: 0
+    BLE_LL_CFG_FEAT_LL_EXT_ADV: 0
+    BLE_EXT_ADV: 0
+    BLE_LL_CFG_FEAT_LE_CODED_PHY: 0
+    BLE_LL_CFG_FEAT_DATA_LEN_EXT: 0
+    BLE_LL_MAX_PKT_SIZE: 27
+    BLE_LL_CONN_INIT_MAX_TX_BYTES: 27
+    BLE_LL_CFG_FEAT_LE_2M_PHY: 0
+    BLE_LL_CONN_PHY_DEFAULT_PREF_MASK: 0x01
+    BLE_LL_CONN_PHY_INIT_UPDATE: 0
+    BLE_LL_CONN_PHY_PREFER_2M: 0
+    BLE_HW_WHITELIST_ENABLE: 0      # software whitelist
+    # ppm, for the crystal (WCH: ClockAccuracy 50). On the crystal, ch592_port_init() refuses a
+    # larger cfg->lf_ppm. For the LSI see CH592_LF_LSI.
+    BLE_LL_SCA: 50
+    BLE_LL_TX_PWR_DBM: 0
+    BLE_LL_RNG_BUFSIZE: 8
+    BLE_LL_NUM_SCAN_DUP_ADVS: 1
+    BLE_LL_NUM_SCAN_RSP_ADVS: 1
+    BLE_LL_WHITELIST_SIZE: 1
+    BLE_LL_RESOLV_LIST_SIZE: 5       # BLE_STORE_MAX_BONDS + the host's own entry (ble_hs_pvcy_set_our_irk())
+
+    # ---- host: GATT server, no pairing ----
+    BLE_SM_LEGACY: 0
+    BLE_SM_SC: 0
+    BLE_SM_BONDING: 0
+    BLE_SM_IO_CAP: BLE_HS_IO_NO_INPUT_OUTPUT
+    BLE_SM_MITM: 0
+    BLE_SM_OUR_KEY_DIST: 1          # our LTK, EDIV and Rand: the central can encrypt again
+    BLE_SM_THEIR_KEY_DIST: 2        # their IRK and identity address: recognises a central that changes its address
+    BLE_STORE_CONFIG_PERSIST: 0     # of ble_store_config, which is not compiled
+    BLE_GATT_NOTIFY: 1
+    BLE_GATT_INDICATE: 1
+    BLE_SVC_GAP_DEVICE_NAME: '"CH592_DFU"'   # also the complete name in the scan response (src/smp.c)
+    BLE_SVC_GAP_APPEARANCE: 0
+    BLE_ATT_PREFERRED_MTU: 23
+    BLE_ATT_SVR_MAX_PREP_ENTRIES: 1
+    # Not used: the DFU app does not pair and has no bond store.
+    BLE_STORE_MAX_BONDS: 4
+    BLE_STORE_MAX_CCCDS: 9          # sizes only ble_store_config's table
+    BLE_L2CAP_MAX_CHANS: 3
+    BLE_GATT_MAX_PROCS: 1
+    BLE_HS_LOG_LVL: 4               # no effect: the port has no log output (nimble_npl_os_log.h)
+    BLE_EATT_LOG_LVL: 4
+
+    # ---- memory (the chip has 26 KB of RAM) ----
+    # A block holds the mbuf headers and the data. A received advertising or control PDU must fit
+    # in the first one (_Static_assert in device/nimble_port/ble_phy.c).
+    MSYS_1_BLOCK_SIZE: 96
+    MSYS_1_BLOCK_COUNT: 10
+    MSYS_2_BLOCK_SIZE: 0
+    MSYS_2_BLOCK_COUNT: 0
+    BLE_TRANSPORT_ACL_COUNT: 3
+    BLE_TRANSPORT_ACL_SIZE: 27
+    BLE_TRANSPORT_EVT_COUNT: 2
+    BLE_TRANSPORT_EVT_DISCARDABLE_COUNT: 2
+    BLE_TRANSPORT_EVT_SIZE: 70
+    BLE_TRANSPORT_ISO_COUNT: 0
+
+    # ---- time base: os_cputime on the RTC ----
+    OS_CPUTIME_FREQ: 32768
+    OS_CPUTIME_TIMER_NUM: 0
+
+# ---- set by the switches in syscfg.defs, over the values above ----
+syscfg.vals.CH592_LF_LSI:
+    BLE_LL_SCA: 500                         # NimBLE's maximum
+
+syscfg.vals.CH592_FAST_LINK:
+    BLE_LL_CFG_FEAT_DATA_LEN_EXT: 1
+    BLE_LL_MAX_PKT_SIZE: 251
+    BLE_LL_CONN_INIT_MAX_TX_BYTES: 251      # NimBLE starts the length update itself
+    BLE_LL_CFG_FEAT_LE_2M_PHY: 1
+    BLE_LL_CONN_PHY_DEFAULT_PREF_MASK: 0x03 # 1M | 2M
+    BLE_LL_CONN_PHY_INIT_UPDATE: 1          # LL_PHY_REQ after connecting
+    BLE_LL_CONN_PHY_PREFER_2M: 1
+    BLE_ATT_PREFERRED_MTU: 247
+    BLE_TRANSPORT_ACL_SIZE: 251             # only the fragment size that the LL reports to the host
+    # Packets the host may hand to the LL before the credits return, after the event. Costs no RAM:
+    # the data stays in msys. 3 allows only ~2 notifications per event, 49 instead of 60 kB/s at a
+    # 7.5 ms interval.
+    BLE_TRANSPORT_ACL_COUNT: 8
+    # One block holds a 251-byte PDU with its mbuf headers. Spread over four 96-byte blocks, the PDU
+    # would make the answer to the central late.
+    MSYS_2_BLOCK_SIZE: 304
+    MSYS_2_BLOCK_COUNT: 8

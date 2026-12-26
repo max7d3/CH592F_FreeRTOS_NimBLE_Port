@@ -1,0 +1,6 @@
+build/
+__pycache__/
+/config.toml
+/*/results/
+venv/
+.venv/

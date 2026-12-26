@@ -1,0 +1,4 @@
+# python3 -m pip install -r requirements.txt
+pyyaml          # tools/build.py
+pyusb           # tools/flash.py with OpenOCD
+bleak           # tools/dfu_upload.py and the board tests
